@@ -19,6 +19,7 @@ import router from "./routes";
 import YouTubeUploader from "./helper/youtubeUploader";
 import { initSocket } from "./utils/socketServer";
 import { startUpdateRemainingDaysJob } from "./utils/jobs";
+import { ensurePlatformSchema } from "./helper/ensurePlatformSchema";
 
 
 const app = express();
@@ -123,11 +124,16 @@ const shutdown = (signal: string) => {
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 
-// Start server
-server.listen(PORT, () => {
-  logger.info(`Server is running on port ${PORT}`);
-  logger.info(`API Documentation: http://localhost:${PORT}/api-docs`);
-  logger.info(`Health Check: http://localhost:${PORT}/health`);
-});
+ensurePlatformSchema()
+  .catch((error) => {
+    logger.error("Platform schema ensure failed:", error);
+  })
+  .finally(() => {
+    server.listen(PORT, () => {
+      logger.info(`Server is running on port ${PORT}`);
+      logger.info(`API Documentation: http://localhost:${PORT}/api-docs`);
+      logger.info(`Health Check: http://localhost:${PORT}/health`);
+    });
+  });
 
 export default app;

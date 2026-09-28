@@ -222,18 +222,20 @@ export const getCouses = async (
         },
         category: true,
         lessons: { select: { id: true } },
-        enrollments: userId
+        ...(userId
           ? {
-            where: { userId },
-            select: {
-              id: true,
-              userId: true,
-              courseId: true,
-              status: true,
-              progress: true,
+            enrollments: {
+              where: { userId },
+              select: {
+                id: true,
+                userId: true,
+                courseId: true,
+                status: true,
+                progress: true,
+              },
             },
           }
-          : false,
+          : {}),
         tests: { select: { id: true } },
       },
       take: limit,
@@ -285,17 +287,19 @@ export const getCourseById = async (
         },
         category: true,
         lessons: true,
-        enrollments: userId
+        ...(userId
           ? {
-            where: { userId },
-            select: {
-              id: true,
-              userId: true,
-              courseId: true,
-              status: true,
+            enrollments: {
+              where: { userId },
+              select: {
+                id: true,
+                userId: true,
+                courseId: true,
+                status: true,
+              },
             },
           }
-          : false,
+          : {}),
         tests: true,
       },
     });
