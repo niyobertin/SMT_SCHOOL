@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { Eye, EyeOff, ArrowLeft, Mail, Lock } from "lucide-react";
+import { Eye, EyeOff, ArrowLeft, Mail, Lock, Facebook } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { motion } from "framer-motion";
@@ -53,6 +53,8 @@ export const LoginPage = () => {
         } else {
           setTimeout(() => navigate("/dashboard"), 1500);
         }
+      } else {
+        setError((result.payload as string) || "Invalid credentials");
       }
     } catch {
       setError("Invalid credentials");
@@ -151,13 +153,22 @@ export const LoginPage = () => {
               </div>
             </div>
 
-            <a
-              href={`${import.meta.env.VITE_API_URL}/api/users/auth/google`}
-              className="flex items-center justify-center gap-2 bg-[#f9fafb] border border-gray-200 py-3 rounded-lg transition-all hover:bg-gray-50"
-            >
-              <img src={googleLogo} alt="Google" className="h-5 w-5" />
-              <span className="text-sm text-gray-600 font-semibold">Google</span>
-            </a>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <a
+                href={`${import.meta.env.VITE_API_URL}/api/users/auth/google`}
+                className="flex items-center justify-center gap-2 bg-[#f9fafb] border border-gray-200 py-3 rounded-lg transition-all hover:bg-gray-50"
+              >
+                <img src={googleLogo} alt="Google" className="h-5 w-5" />
+                <span className="text-sm text-gray-600 font-semibold">Google</span>
+              </a>
+              <a
+                href={`${import.meta.env.VITE_API_URL}/api/users/auth/facebook`}
+                className="flex items-center justify-center gap-2 bg-[#f9fafb] border border-gray-200 py-3 rounded-lg transition-all hover:bg-gray-50"
+              >
+                <Facebook className="h-5 w-5 text-[#1877F2]" />
+                <span className="text-sm text-gray-600 font-semibold">Facebook</span>
+              </a>
+            </div>
 
             <p className="mt-8 text-center text-sm text-gray-400 font-light">
               New to SMT School?{" "}

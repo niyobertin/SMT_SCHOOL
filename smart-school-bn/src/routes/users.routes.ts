@@ -369,7 +369,7 @@ userRouter.get(
 );
 userRouter.get(
     "/auth/facebook",
-    passport.authenticate("facebook"),
+    passport.authenticate("facebook", { scope: ["email"] }),
 );
 userRouter.get(
     "/auth/facebook/callback",

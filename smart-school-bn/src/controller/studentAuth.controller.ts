@@ -1,5 +1,8 @@
 import { Request, Response, NextFunction } from "express";
+import { PrismaClient } from "@prisma/client";
 import { studentAuthService } from "../services/studentAuth.service";
+
+const prisma = new PrismaClient();
 import { logger } from "../utils/logger";
 
 export const studentAuthController = {
@@ -76,9 +79,33 @@ export const studentAuthController = {
         });
       }
 
+      const courses = await Promise.all(
+        (profile.assignedCourses || []).map(async (course: any) => {
+          const [total, completed, last] = await Promise.all([
+            prisma.lesson.count({ where: { courseId: course.id, isPublished: true } }),
+            prisma.studentProgress.count({
+              where: { studentId: profile.id, isCompleted: true, lesson: { courseId: course.id } },
+            }),
+            prisma.studentProgress.findFirst({
+              where: { studentId: profile.id, lesson: { courseId: course.id } },
+              orderBy: { lastAccessed: "desc" },
+            }),
+          ]);
+          const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+          return {
+            ...course,
+            progress: percent,
+            completedLessons: completed,
+            totalLessons: total,
+            remainingLessons: Math.max(total - completed, 0),
+            lastAccessed: last?.lastAccessed || null,
+          };
+        })
+      );
+
       return res.status(200).json({
         status: "success",
-        data: profile.assignedCourses,
+        data: courses,
         timestamp: new Date().toISOString(),
       });
     } catch (error) {

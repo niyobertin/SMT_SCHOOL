@@ -1,4 +1,5 @@
 import { Check, Users, Award, BookOpen, TrendingUp } from "lucide-react"
+import { CpaPlansSection } from "../components/cpa/CpaPlansSection"
 import useLanguage from "../hooks/useLanguage"
 import { useNavigate } from "react-router-dom"
 import { useState } from "react"
@@ -98,59 +99,6 @@ export default function TuitionPage() {
     },
   ];
 
-  const cpaPlans = [
-    {
-      id: "Foundation Plan",
-      level: "Foundation Plan – Technical Level",
-      description: "Lays the foundation of accounting knowledge and professional values.",
-      tag: "Level 1",
-      modules: [
-        "Financial Accounting",
-        "Management Accounting",
-        "Taxation",
-        "Audit and Assurance",
-      ],
-    },
-    {
-      id: "CAT Plan",
-      level: "CAT Plan – Operational Level",
-      description: "Develops application skills and operational decision making.",
-      tag: "Level 2",
-      modules: [
-        "Ethics, Law and Governance",
-        "Digital Finance",
-        "Financial Management",
-        "Financial Reporting",
-        "Advanced Taxation",
-      ],
-    },
-    {
-      id: "Intermediate Plan",
-      level: "Intermediate Plan – Strategic Level",
-      description: "Builds strategic insight, leadership, and sector-specific expertise.",
-      tag: "Level 3",
-      modules: [
-        "Strategic Management",
-        "Advanced Audit and Assurance",
-        "Advanced Financial Reporting",
-        "Advanced Financial Management",
-        "Managing Business Performance",
-        "Managing Performance in the Public Sector",
-        "Advanced Public Financial Management",
-      ],
-    },
-    {
-      id: "Professional Level",
-      level: "Professional Level",
-      description: "The final stage focuses on integrated, real-life decision-making through a Test of Professional Competence.",
-      tag: "Level 4",
-      modules: [
-        "Public Sector Pathway",
-        "Private Sector Pathway",
-      ],
-    },
-  ];
-
   return (
     <div className="bg-white">
       {/* Main Pricing Plans */}
@@ -214,78 +162,9 @@ export default function TuitionPage() {
         </div>
       </section>
 
-      {/* CPA Specialized Plans - Curriculum */}
       <section className="py-24 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-4xl mx-auto text-center mb-16">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#1a7ea5]/5 rounded-full text-[#1a7ea5] text-[10px] font-bold uppercase tracking-widest mb-4 border border-[#1a7ea5]/10">
-              CPA Rwanda
-            </div>
-            <h2 className="text-2xl md:text-4xl font-bold text-slate-900 mb-6 uppercase tracking-tight">
-              CPA Specialized Plans
-            </h2>
-            <p className="text-slate-500 font-medium text-lg leading-relaxed max-w-3xl mx-auto">
-              Professional preparation for Certified Public Accountant success. Comprehensive materials and structured roadmaps for every section.
-            </p>
-          </div>
-
-          {/* Card Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {cpaPlans.map((plan, i) => (
-              <motion.div
-                key={plan.id}
-                className="bg-white rounded-3xl p-8 shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-slate-100 flex flex-col"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                whileHover={{ y: -6 }}
-              >
-                <div className="flex items-start justify-between mb-6">
-                  <div>
-                    <div className="inline-block px-3 py-1 bg-[#1a7ea5]/5 text-[#1a7ea5] rounded-full text-[10px] font-bold uppercase tracking-widest mb-3 border border-[#1a7ea5]/10">
-                      {plan.tag}
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-900 leading-tight">{plan.level}</h3>
-                  </div>
-                  <div className="w-12 h-12 bg-[#6cb9cc]/10 rounded-2xl flex items-center justify-center text-[#1a7ea5] flex-shrink-0 ml-4">
-                    <Award size={24} />
-                  </div>
-                </div>
-
-                <p className="text-slate-500 text-[14px] leading-relaxed mb-6">
-                  {plan.description}
-                </p>
-
-                <div className="border-t border-slate-100 pt-6 flex-1">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-4">
-                    {plan.id === "Professional Level" ? "Pathways" : "Modules"}
-                  </h4>
-                  <div className="space-y-3">
-                    {plan.modules.map((module, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100"
-                      >
-                        <div className="w-7 h-7 rounded-lg bg-[#1a7ea5]/10 flex items-center justify-center flex-shrink-0">
-                          <Check size={12} className="text-[#1a7ea5]" />
-                        </div>
-                        <span className="text-slate-700 text-[13px] font-medium leading-snug">{module}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {plan.id === "Professional Level" && (
-                  <div className="mt-6 p-4 rounded-2xl bg-amber-50 border border-amber-200">
-                    <p className="text-amber-800 text-[12px] font-medium leading-relaxed">
-                      <strong>Note:</strong> Students choose between the <strong>Public Sector Pathway</strong> or <strong>Private Sector Pathway</strong> based on career goals.
-                    </p>
-                  </div>
-                )}
-              </motion.div>
-            ))}
-          </div>
+          <CpaPlansSection />
         </div>
       </section>
 

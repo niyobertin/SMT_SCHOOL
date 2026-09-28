@@ -15,13 +15,26 @@ async function findOrCreateUser({
   firstName,
   lastName,
   avatar,
+  facebookId,
 }: {
   email: string;
   firstName: string;
   lastName: string;
   avatar?: string;
+  facebookId?: string;
 }) {
+  if (facebookId) {
+    const existingFacebookUser = await prisma.user.findUnique({ where: { facebookId } });
+    if (existingFacebookUser) return existingFacebookUser;
+  }
+
   let user = await prisma.user.findUnique({ where: { email } });
+  if (user && facebookId && !user.facebookId) {
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: { facebookId },
+    });
+  }
   const generateRandomPassword = () => {
     const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
     let password = '';
@@ -41,6 +54,7 @@ async function findOrCreateUser({
         lastName,
         password: await hashPassword(generateRandomPassword()),
         avatar,
+        facebookId,
         isVerified: true,
       },
     });
@@ -99,7 +113,13 @@ passport.use(
         const lastName = names.slice(1).join(" ") || "User";
         const avatar = profile.photos?.[0]?.value;
 
-        const user = await findOrCreateUser({ email, firstName, lastName, avatar });
+        const user = await findOrCreateUser({
+          email,
+          firstName,
+          lastName,
+          avatar,
+          facebookId: profile.id,
+        });
         return done(null, user);
       } catch (error) {
         console.error("Facebook OAuth Error:", error);

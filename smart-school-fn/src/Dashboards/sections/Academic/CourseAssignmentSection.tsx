@@ -26,7 +26,7 @@ export const CourseAssignmentSection = () => {
             dispatch(fetchAssignments(schoolId));
             dispatch(fetchClasses({ schoolId }));
             dispatch(fetchAcademicYears(schoolId));
-            dispatch(fetchCourses({ page: 1, limit: 100 }));
+            dispatch(fetchCourses({ page: 1, limit: 100, scope: "manage" }));
         }
     }, [dispatch, schoolId]);
 

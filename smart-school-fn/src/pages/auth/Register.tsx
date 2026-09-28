@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Eye, EyeOff, UserPlus, ArrowLeft } from "lucide-react";
+import { Eye, EyeOff, UserPlus, ArrowLeft, Facebook } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useForm, type SubmitHandler } from "react-hook-form";
@@ -368,13 +368,20 @@ export const RegisterPage = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               <a
                 href={`${import.meta.env.VITE_API_URL}/api/users/auth/google`}
                 className="flex items-center justify-center gap-2 bg-[#eeeeee] py-1.5 transition-all hover:bg-gray-200"
               >
                 <img src={googleLogo} alt="Google" className="h-4 w-4" />
                 <span className="text-[10px] text-gray-500 font-medium">Google</span>
+              </a>
+              <a
+                href={`${import.meta.env.VITE_API_URL}/api/users/auth/facebook`}
+                className="flex items-center justify-center gap-2 bg-[#eeeeee] py-1.5 transition-all hover:bg-gray-200"
+              >
+                <Facebook className="h-4 w-4 text-[#1877F2]" />
+                <span className="text-[10px] text-gray-500 font-medium">Facebook</span>
               </a>
             </div>
 

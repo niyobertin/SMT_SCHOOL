@@ -3,6 +3,8 @@ import {
   createCourse,
   deleteCourse,
   getCouses,
+  enrollInCourse,
+  getCourseProgress,
   getCourseById,
   updateCourse,
   getCourseByCategory,
@@ -859,6 +861,8 @@ courseRouters.post(
   createCourse
 );
 courseRouters.get("/", optionalAuthenticate, getCouses);
+courseRouters.post("/:id/enroll", authenticate, enrollInCourse);
+courseRouters.get("/:id/progress", optionalAuthenticate, getCourseProgress);
 courseRouters.get("/:id", optionalAuthenticate, getCourseById);
 courseRouters.get(
   "/category/:categoryId",

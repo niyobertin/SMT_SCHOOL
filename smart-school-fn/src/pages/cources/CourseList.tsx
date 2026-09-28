@@ -24,6 +24,7 @@ import { fetchCategories } from "../../redux/features/courses/category";
 import { CourseCardSkeleton } from "../../components/Skeletons/CourseCardSkeleton";
 import { formatDistanceToNow } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
+import { CpaPlansSection } from "../../components/cpa/CpaPlansSection";
 
 export const CourseList = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -68,6 +69,7 @@ export const CourseList = () => {
         limit: itemsPerPage,
         q,
         categoryId: categoryFilter,
+        published: true,
       })
     );
   }, [dispatch, page, q, categoryFilter, itemsPerPage]);
@@ -94,9 +96,7 @@ export const CourseList = () => {
     dispatch(setPage(1));
   };
 
-  const publishedCourses = Array.isArray(courses)
-    ? courses.filter((course) => course?.isPublished)
-    : [];
+  const publishedCourses = Array.isArray(courses) ? courses : [];
 
   const selectCategory = useCallback(
     (categoryId: string | null) => {
@@ -212,6 +212,12 @@ export const CourseList = () => {
           </div>
         </motion.div>
 
+        {!q && !categoryFilter && (
+          <div className="mb-16">
+            <CpaPlansSection compact />
+          </div>
+        )}
+
         {/* Courses Grid */}
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -256,14 +262,18 @@ export const CourseList = () => {
                         >
                           <div className="p-6 pb-2 flex-grow">
                             <div className="flex items-center justify-between mb-6">
-                              <div className={`px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${course.type === "free" ? "bg-neutral-100 text-neutral-700 border border-neutral-200" : "bg-neutral-900 text-white border border-neutral-900"}`}>
-                                {course.type}
+                              <div className={`px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${String(course.type).toLowerCase() !== "paid" ? "bg-emerald-50 text-emerald-700 border border-emerald-100" : "bg-neutral-900 text-white border border-neutral-900"}`}>
+                                {String(course.type).toLowerCase() === "paid"
+                                  ? course.price > 0
+                                    ? `${Number(course.price).toLocaleString()} RWF`
+                                    : "Paid"
+                                  : "Free"}
                               </div>
                               {isSubscribed ? (
                                 <div className="w-8 h-8 bg-neutral-900 text-white rounded-full flex items-center justify-center">
                                   <CheckCircle size={18} />
                                 </div>
-                              ) : course.type !== "free" && (
+                              ) : String(course.type).toLowerCase() === "paid" && (
                                 <div className="w-8 h-8 bg-neutral-900 text-white rounded-full flex items-center justify-center">
                                   <Crown size={16} />
                                 </div>

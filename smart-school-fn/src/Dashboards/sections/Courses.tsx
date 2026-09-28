@@ -55,6 +55,7 @@ export const CoursesSection = () => {
       fetchCourses({
         page: 1,
         limit: newItemsPerPage,
+        scope: "manage",
       })
     );
   };
@@ -62,7 +63,8 @@ export const CoursesSection = () => {
   useEffect(() => {
     dispatch(fetchCourses({
       page,
-      limit: itemsPerPage
+      limit: itemsPerPage,
+      scope: "manage",
     }));
   }, [dispatch, page]);
 
@@ -100,7 +102,8 @@ export const CoursesSection = () => {
       });
       dispatch(fetchCourses({
         page,
-        limit: itemsPerPage
+        limit: itemsPerPage,
+        scope: "manage",
       }));
     } catch (error) {
       toast.current?.show({
@@ -120,7 +123,8 @@ export const CoursesSection = () => {
     setEditingCourse(null);
     dispatch(fetchCourses({
       page,
-      limit: itemsPerPage
+      limit: itemsPerPage,
+      scope: "manage",
     }));
   };
 

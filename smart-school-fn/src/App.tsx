@@ -28,6 +28,7 @@ import { JobListing } from "./pages/JobListing";
 import { JobDetails } from "./pages/JobDetails";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
 import { CertificatesPage } from "./pages/Certificates";
+import { CertificationPortal } from "./pages/CertificationPortal";
 // Exam Portal (Candidate Side)
 import ExamLogin from "./pages/exam-portal/ExamLogin";
 import ExamPage from "./pages/exam-portal/ExamPage";
@@ -127,6 +128,8 @@ function App() {
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/job-listing" element={<JobListing />} />
             <Route path="/job-listing/:slug" element={<JobDetails />} />
+            <Route path="/certifications" element={<CertificationPortal />} />
+            <Route path="/certificates/verify/:certificateNumber" element={<CertificatesPage />} />
             <Route path="/certificates" element={<CertificatesPage />} />
             <Route path="/certificates/:id" element={<CertificatesPage />} />
           </Route>

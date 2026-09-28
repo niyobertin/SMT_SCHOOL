@@ -42,6 +42,7 @@ export function Header() {
   const moreLinks: { href: string; label: string; exact?: boolean }[] = [
     { href: "/exam-portal/login", label: "Exam Portal" },
     { href: "/job-listing", label: "Jobs" },
+    { href: "/certifications", label: "Certification Portal" },
     { href: "/certificates", label: "Certificate Verification" },
   ];
 
@@ -57,7 +58,7 @@ export function Header() {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 group transition-all py-2 min-h-[48px]" aria-label="JobExam Rwanda Home">
             <img src={Logo} alt="Logo" className="w-9 h-9 md:w-10 md:h-10 rounded-md shadow-sm group-hover:scale-105 transition-transform" />
-            <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1a7ea5]">JobExam Rwanda</h1>
+            <h1 className="hidden sm:block text-lg md:text-2xl font-bold tracking-tight text-[#1a7ea5] truncate max-w-[10rem] md:max-w-none">JobExam Rwanda</h1>
           </Link>
 
           {/* Desktop Nav */}

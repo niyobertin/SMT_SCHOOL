@@ -126,6 +126,7 @@ const TestQuestionManager = () => {
 
   useEffect(() => {
     dispatch(fetchCourses({
+      scope: "manage",
       page: 1,
       limit: 10000
     }));

@@ -7,6 +7,7 @@ import path from "path";
 import YouTubeUploader from "../helper/youtubeUploader";
 import { uploadBufferToCloudinary } from "../config/cloudinary";
 import { getLevelAccessStatus, recomputeLevelContentProgress } from "../helper/levelAccess";
+import { isFreeCourse } from "../helper/courseAccess";
 
 const prisma = new PrismaClient();
 
@@ -23,6 +24,12 @@ const checkEnrollmentValidity = async (userId: string, lessonId: string) => {
 
   if (!lesson) return false;
 
+  const course = await prisma.course.findUnique({
+    where: { id: lesson.courseId },
+    select: { type: true, price: true },
+  });
+  if (!course) return false;
+
   const enrollment = await prisma.enrollment.findUnique({
     where: {
       userId_courseId: {
@@ -33,7 +40,8 @@ const checkEnrollmentValidity = async (userId: string, lessonId: string) => {
   });
 
   if (!enrollment) return false;
-  if (enrollment.status !== 'ACTIVE') return false;
+  if (enrollment.status !== 'ACTIVE' && enrollment.status !== 'COMPLETED') return false;
+  if (isFreeCourse(course)) return true;
 
   const enrollmentDate = new Date(enrollment.enrollmentDate);
   const expirationDate = new Date(enrollmentDate);
@@ -127,7 +135,51 @@ export const getLessonContent = async (req: Request, res: Response, next: NextFu
       // Fetch user role for robustness (admins/instructors bypass access checks).
       const user = await prisma.user.findUnique({ where: { id: userId } });
 
-      if (user?.role === 'STUDENT') {
+      const schoolStudentId = (req as any).studentId as string | undefined;
+      const isSchoolStudent = Boolean(schoolStudentId) && !user?.email;
+
+      if (isSchoolStudent) {
+        const course = await prisma.course.findUnique({
+          where: { id: lesson.courseId },
+          select: { type: true, price: true },
+        });
+        const classId = (req as any).student?.classId as string | undefined;
+        const assigned = await prisma.courseAssignment.findFirst({
+          where: {
+            courseId: lesson.courseId,
+            OR: [
+              { studentId: schoolStudentId },
+              ...(classId ? [{ classId }] : []),
+            ],
+          },
+        });
+        const enrolled = await prisma.studentEnrollment.findUnique({
+          where: { studentId_courseId: { studentId: schoolStudentId!, courseId: lesson.courseId } },
+        });
+        const allowed = Boolean(assigned || enrolled || (course && isFreeCourse(course) && enrolled));
+        if (!allowed) {
+          return res.status(403).json({
+            status: "error",
+            message: course && isFreeCourse(course)
+              ? "Enroll to access this free course."
+              : "Payment required before accessing this course.",
+          });
+        }
+        await prisma.studentProgress.upsert({
+          where: { studentId_lessonId: { studentId: schoolStudentId!, lessonId } },
+          create: { studentId: schoolStudentId!, lessonId, isCompleted: true, completedAt: new Date() },
+          update: { isCompleted: true, completedAt: new Date(), lastAccessed: new Date() },
+        });
+        const total = await prisma.lesson.count({ where: { courseId: lesson.courseId, isPublished: true } });
+        const completed = await prisma.studentProgress.count({
+          where: { studentId: schoolStudentId, isCompleted: true, lesson: { courseId: lesson.courseId } },
+        });
+        const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+        await prisma.studentEnrollment.updateMany({
+          where: { studentId: schoolStudentId, courseId: lesson.courseId },
+          data: { progress: percent, isCompleted: percent === 100, completedAt: percent === 100 ? new Date() : null },
+        });
+      } else if (user?.role === 'STUDENT') {
         if (lesson.levelId) {
           // Level-scoped lesson: gate on payment + sequential progression instead
           // of course-wide enrollment.
@@ -146,9 +198,15 @@ export const getLessonContent = async (req: Request, res: Response, next: NextFu
           // Flat, non-level lesson: existing course-wide enrollment gating, unchanged.
           const isValid = await checkEnrollmentValidity(userId, lessonId);
           if (!isValid) {
+            const course = await prisma.course.findUnique({
+              where: { id: lesson.courseId },
+              select: { type: true, price: true },
+            });
             return res.status(403).json({
               status: "error",
-              message: "Access denied. Active enrollment required."
+              message: course && isFreeCourse(course)
+                ? "Enroll to access this free course."
+                : "Payment required before accessing this course.",
             });
           }
         }
@@ -156,7 +214,16 @@ export const getLessonContent = async (req: Request, res: Response, next: NextFu
         await prisma.userProgress.upsert({
           where: { userId_lessonId: { userId, lessonId } },
           create: { userId, lessonId, isCompleted: true, completedAt: new Date() },
-          update: { lastAccessed: new Date() },
+          update: { lastAccessed: new Date(), isCompleted: true, completedAt: new Date() },
+        });
+        const totalLessons = await prisma.lesson.count({ where: { courseId: lesson.courseId, isPublished: true } });
+        const completedLessons = await prisma.userProgress.count({
+          where: { userId, isCompleted: true, lesson: { courseId: lesson.courseId, isPublished: true } },
+        });
+        const percent = totalLessons === 0 ? 0 : Math.round((completedLessons / totalLessons) * 100);
+        await prisma.enrollment.updateMany({
+          where: { userId, courseId: lesson.courseId },
+          data: { progress: percent },
         });
 
         if (lesson.levelId) {

@@ -162,6 +162,7 @@ export interface CertificatePDFOptions {
   description?: string;
   signatureName?: string;
   logoBuffer?: Buffer;
+  qrBuffer?: Buffer;
   accentColor?: string;
 }
 
@@ -178,6 +179,7 @@ export const generateCertificatePDF = (options: CertificatePDFOptions): Promise<
     description,
     signatureName,
     logoBuffer,
+    qrBuffer,
     accentColor = '#1a7ea5',
   } = options;
 
@@ -213,37 +215,38 @@ export const generateCertificatePDF = (options: CertificatePDFOptions): Promise<
     doc.fillColor('#ffffff').fontSize(22).font('Helvetica-Bold')
       .text(certTitle, 0, 65, { align: 'center', width: pageWidth });
 
-    const centerX = pageWidth / 2;
+    const contentLeft = 70;
+    const contentWidth = pageWidth - 140;
     let yPos = 150;
 
     doc.fillColor(accentColor).fontSize(12).font('Helvetica')
-      .text('This certifies that', centerX, yPos, { align: 'center' });
+      .text('This certifies that', contentLeft, yPos, { align: 'center', width: contentWidth });
     yPos += 30;
 
     doc.fillColor(accentColor).fontSize(28).font('Helvetica-Bold')
-      .text(fullName, centerX, yPos, { align: 'center' });
+      .text(fullName, contentLeft, yPos, { align: 'center', width: contentWidth });
     yPos += 40;
 
     doc.fillColor('#333333').fontSize(12).font('Helvetica')
-      .text('has successfully completed the', centerX, yPos, { align: 'center' });
+      .text('has successfully completed the', contentLeft, yPos, { align: 'center', width: contentWidth });
     yPos += 22;
 
     doc.fillColor(accentColor).fontSize(18).font('Helvetica-Bold')
-      .text(courseName, centerX, yPos, { align: 'center' });
+      .text(courseName, contentLeft, yPos, { align: 'center', width: contentWidth });
     yPos += 35;
 
     if (description) {
       doc.fillColor('#555555').fontSize(11).font('Helvetica-Oblique')
-        .text(description, centerX, yPos, { align: 'center', width: pageWidth - 160 });
-      yPos += 22;
+        .text(description, contentLeft, yPos, { align: 'center', width: contentWidth });
+      yPos = doc.y + 16;
     }
 
     doc.fillColor('#333333').fontSize(11).font('Helvetica')
-      .text(`Date of Completion: ${completionDate}`, centerX, yPos, { align: 'center' });
+      .text(`Date of Completion: ${completionDate}`, contentLeft, yPos, { align: 'center', width: contentWidth });
     yPos += 20;
 
     doc.fillColor('#333333').fontSize(11).font('Helvetica')
-      .text(`Score: ${score.toFixed(1)}% (Passing: ${passingScore}%)`, centerX, yPos, { align: 'center' });
+      .text(`Score: ${score.toFixed(1)}% (Passing: ${passingScore}%)`, contentLeft, yPos, { align: 'center', width: contentWidth });
     yPos += 35;
 
     // Divider
@@ -251,11 +254,19 @@ export const generateCertificatePDF = (options: CertificatePDFOptions): Promise<
     yPos += 25;
 
     doc.fillColor('#666666').fontSize(9).font('Helvetica')
-      .text(`Verification ID: ${certificateNumber}`, centerX, yPos, { align: 'center' });
+      .text(`Verification ID: ${certificateNumber}`, contentLeft, yPos, { align: 'center', width: contentWidth });
     yPos += 16;
 
     doc.fillColor('#999999').fontSize(8).font('Helvetica')
-      .text(`Verify at: https://jobexam.rw/certificates/verify/${certificateNumber}`, centerX, yPos, { align: 'center' });
+      .text(`Verify at: https://jobexam.rw/certificates/verify/${certificateNumber}`, contentLeft, yPos, { align: 'center', width: contentWidth });
+
+    if (qrBuffer) {
+      try {
+        doc.image(qrBuffer, 48, pageHeight - 130, { width: 72, height: 72 });
+      } catch {
+        // A failed QR image must not block the certificate PDF.
+      }
+    }
 
     if (signatureName) {
       doc.moveTo(pageWidth - 260, pageHeight - 90).lineTo(pageWidth - 100, pageHeight - 90).strokeColor('#999999').stroke();
@@ -267,7 +278,7 @@ export const generateCertificatePDF = (options: CertificatePDFOptions): Promise<
 
     // Footer
     doc.fillColor('#999999').fontSize(8).font('Helvetica')
-      .text(`© ${issuingOrg} | Official Certificate`, centerX, pageHeight - 55, { align: 'center' });
+      .text(`© ${issuingOrg} | Official Certificate`, contentLeft, pageHeight - 55, { align: 'center', width: contentWidth });
 
     doc.end();
   });

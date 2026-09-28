@@ -9,6 +9,7 @@ import backgroundImage from "../assets/background.jpg";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "../redux/stores";
 import { fetchCurrentUser } from "../redux/features/auth";
+import { jwtDecode } from "jwt-decode";
 import { fetchCourses } from "../redux/features/courses/courseSlice";
 
 const containerVariants: Variants = {
@@ -64,7 +65,19 @@ export const HomePage: React.FC = () => {
 
     if (token) {
       localStorage.setItem("accessToken", token);
-      localStorage.setItem("userRole", "STUDENT");
+      try {
+        const decoded: any = jwtDecode(token);
+        localStorage.setItem("userRole", decoded.role || "STUDENT");
+        localStorage.setItem("user", JSON.stringify({
+          id: decoded.userId,
+          email: decoded.email,
+          firstName: decoded.firstName,
+          lastName: decoded.lastName,
+          role: decoded.role,
+        }));
+      } catch {
+        localStorage.setItem("userRole", "STUDENT");
+      }
       dispatch(fetchCurrentUser());
       navigate("/courses");
     }
@@ -127,9 +140,9 @@ export const HomePage: React.FC = () => {
 
             <motion.p
               variants={itemVariants}
-              className="text-xl md:text-2xl font-bold text-[#6cb9cc] mb-3"
+              className="text-lg sm:text-xl md:text-2xl font-bold text-white mb-3 leading-snug drop-shadow-md"
             >
-              Pass Exams. Build Skills. Advance Your Career.
+              Pass Exams. Build Skills. Advance Your Career. One Platform. Unlimited Opportunities.
             </motion.p>
 
             <motion.p
@@ -139,12 +152,7 @@ export const HomePage: React.FC = () => {
               JobExam Rwanda empowers students, graduates, job seekers, and professionals with comprehensive exam preparation resources, practical learning materials, and career-focused training designed to improve academic performance, professional competence, and employment opportunities. Whether you are preparing for government recruitment exams, professional certification assessments, university entrance examinations, or workplace competency tests, JobExam Rwanda provides the tools, guidance, and practice you need to succeed.
             </motion.p>
 
-            <motion.p
-              variants={itemVariants}
-              className="text-base md:text-lg font-bold text-white mb-8 italic"
-            >
-              One Platform. Unlimited Opportunities.
-            </motion.p>
+            <div className="mb-8" />
 
             <motion.div
               className="flex flex-col sm:flex-row gap-4 font-bold justify-center"

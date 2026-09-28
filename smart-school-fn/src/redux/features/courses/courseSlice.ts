@@ -14,6 +14,10 @@ export interface Course {
   status: string;
   isPublished: boolean;
   isFeatured: boolean;
+  type?: string;
+  price?: number;
+  isCertificationCourse?: boolean;
+  hasLevels?: boolean;
   tags: string[];
   requirements: string[];
   objectives: string[];
@@ -76,12 +80,15 @@ const initialState: CoursesState = {
 
 export const fetchCourses = createAsyncThunk(
   'courses/fetchCourses',
-  async ({ page = 1, q = '', limit = 9, categoryId = null }: { page?: number; q?: string; limit?: number; categoryId?: string | null }) => {
+  async ({ page = 1, q = '', limit = 9, categoryId = null, scope, published, certification }: { page?: number; q?: string; limit?: number; categoryId?: string | null; scope?: string; published?: boolean; certification?: boolean }) => {
     const params = new URLSearchParams({
       page: page.toString(),
       limit: limit.toString(),
       ...(q && { q }),
       ...(categoryId && { categoryId }),
+      ...(scope && { scope }),
+      ...(published ? { published: "true" } : {}),
+      ...(certification ? { certification: "true" } : {}),
     });
 
     const response = await api.get(`/courses?${params}`);

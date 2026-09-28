@@ -71,7 +71,7 @@ const ExamAdminLayout = () => {
                                     <button
                                         onClick={() => navigate(item.path)}
                                         className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${isActive
-                                            ? 'bg-indigo-600 text-white shadow-md'
+                                            ? 'bg-[#1a7ea5] text-white shadow-md'
                                             : 'text-slate-300 hover:bg-white/5'
                                             }`}
                                     >

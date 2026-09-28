@@ -5,6 +5,8 @@ import axios from "axios";
 import { NotFoundError } from "../utils/errors";
 import { generateCertificatePDF } from "../utils/pdfGenerator";
 import { uploadBufferToCloudinary } from "../config/cloudinary";
+import QRCode from "qrcode";
+import { logActivity } from "../helper/activitylogs";
 
 const prisma = new PrismaClient();
 
@@ -19,6 +21,15 @@ function generateCertificateNumber(): string {
 
 function generateQRCodeUrl(certificateNumber: string): string {
   return `${BASE_URL}/certificates/verify/${certificateNumber}`;
+}
+
+async function generateQrImage(url: string): Promise<Buffer | undefined> {
+  try {
+    return await QRCode.toBuffer(url, { type: "png", width: 180, margin: 1 });
+  } catch (error) {
+    console.error("QR generation failed:", error);
+    return undefined;
+  }
 }
 
 export const generateCertificate = async (
@@ -157,6 +168,7 @@ export const issueCertificateForTest = async (
 
   const certificateNumber = generateCertificateNumber();
   const qrCode = generateQRCodeUrl(certificateNumber);
+  const qrBuffer = await generateQrImage(qrCode);
   const completionDate = new Date().toLocaleDateString("en-US", {
     year: "numeric", month: "long", day: "numeric",
   });
@@ -170,6 +182,7 @@ export const issueCertificateForTest = async (
     certificateNumber,
     score: testAttempt.score || 0,
     passingScore,
+    qrBuffer,
   });
 
   // Upload to Cloudinary
@@ -199,6 +212,7 @@ export const issueCertificateForTest = async (
     },
   });
 
+  logActivity(userId, "CERTIFICATE_ISSUED", certificate.certificateNumber, "");
   return { certificate, message: "Certificate generated automatically", status: "created" };
 };
 
@@ -253,6 +267,7 @@ export const issueCertificateForLevel = async (
 
   const certificateNumber = generateCertificateNumber();
   const qrCode = generateQRCodeUrl(certificateNumber);
+  const qrBuffer = await generateQrImage(qrCode);
   const completionDate = new Date().toLocaleDateString("en-US", {
     year: "numeric", month: "long", day: "numeric",
   });
@@ -281,6 +296,7 @@ export const issueCertificateForLevel = async (
     description: level.certificateDescription || undefined,
     signatureName: level.certificateSignatureName || undefined,
     logoBuffer,
+    qrBuffer,
   });
 
   let pdfUrl: string | null = null;
@@ -418,6 +434,7 @@ export const issueCertificateForExam = async (
 
   const certificateNumber = generateCertificateNumber();
   const qrCode = generateQRCodeUrl(certificateNumber);
+  const qrBuffer = await generateQrImage(qrCode);
   const candidateName = `${attempt.candidate.firstName} ${attempt.candidate.lastName}`;
   const completionDate = new Date().toLocaleDateString("en-US", {
     year: "numeric", month: "long", day: "numeric",
@@ -431,6 +448,7 @@ export const issueCertificateForExam = async (
     certificateNumber,
     score: attempt.score || 0,
     passingScore: attempt.exam.passingScore,
+    qrBuffer,
   });
 
   let pdfUrl: string | null = null;
@@ -484,7 +502,7 @@ export const verifyCertificate = async (
     if (!certificate) {
       res.status(404).json({
         status: "error",
-        message: "Certificate not found or invalid",
+        message: "Certificate Not Found",
         valid: false,
       });
       return;
@@ -493,7 +511,7 @@ export const verifyCertificate = async (
     if (certificate.status !== "ACTIVE") {
       res.status(400).json({
         status: "error",
-        message: "Certificate has been revoked or expired",
+        message: "Certificate Invalid",
         valid: false,
       });
       return;
@@ -514,6 +532,30 @@ export const verifyCertificate = async (
         qrCode: certificate.qrCode,
       },
       valid: true,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const revokeCertificate = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const certificate = await prisma.certificate.update({
+      where: { id: req.params.id },
+      data: { status: "REVOKED" },
+    });
+    const adminId = (req as any).user?.id;
+    if (adminId) {
+      logActivity(adminId, "CERTIFICATE_REVOKED", `Revoked ${certificate.certificateNumber}`, req.ip || "");
+    }
+    res.status(200).json({
+      status: "success",
+      message: "Certificate revoked",
+      data: { id: certificate.id, status: certificate.status },
     });
   } catch (error) {
     next(error);

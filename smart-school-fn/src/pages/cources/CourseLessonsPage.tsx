@@ -26,6 +26,7 @@ import {
 } from "../../components/RequestModal";
 import { jwtDecode } from "jwt-decode";
 import { LevelProgressionList } from "../../components/levels/LevelProgressionList";
+import api from "../../redux/api/api";
 
 const TEST_TYPES = {
   GENERAL: "GENERAL",
@@ -46,9 +47,18 @@ const CourseLessonsPage = () => {
   const [activeTab, setActiveTab] = useState<TabType>("lessons");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [courseRecord, setCourseRecord] = useState<any>(null);
+  const [enrolled, setEnrolled] = useState(false);
+  const [enrolling, setEnrolling] = useState(false);
+  const [accessError, setAccessError] = useState("");
+  const [progress, setProgress] = useState<any>(null);
 
   const queryParams = new URLSearchParams(location.search);
   const subscribed = queryParams.get("subscribed");
+
+  useEffect(() => {
+    if (subscribed === "true") setEnrolled(true);
+  }, [subscribed]);
 
   /** Redux state */
   const {
@@ -85,7 +95,8 @@ const CourseLessonsPage = () => {
     navigate("/login");
   };
 
-  const course = lessons[0]?.course;
+  const course = courseRecord || lessons[0]?.course;
+  const isFree = String(course?.type || "free").toLowerCase() !== "paid";
   const token = localStorage.getItem("accessToken") || localStorage.getItem("accessToken_student");
 
   let decodedUser: any = null;
@@ -97,28 +108,67 @@ const CourseLessonsPage = () => {
     }
   }
 
+  useEffect(() => {
+    if (!courseId) return;
+    api.get(`/courses/${courseId}`)
+      .then((res) => {
+        const data = res.data.data;
+        setCourseRecord(data);
+        const active = data?.enrollments?.some((entry: any) => entry.status === "ACTIVE" || entry.status === "COMPLETED");
+        if (active) setEnrolled(true);
+      })
+      .catch(() => setCourseRecord(null));
+  }, [courseId]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("accessToken") || localStorage.getItem("accessToken_student");
+    if (!token || !courseId) return;
+    api.get(`/courses/${courseId}/progress`)
+      .then((res) => setProgress(res.data.data))
+      .catch(() => setProgress(null));
+  }, [courseId, enrolled]);
+
   /** Payment modal logic */
   useEffect(() => {
     const storedUser = localStorage.getItem("user") || localStorage.getItem("student") || decodedUser;
-    if (storedUser) {
-      const userData =
-        typeof storedUser === "string" ? JSON.parse(storedUser) : storedUser;
-
-      // Skip payment for students or specific staff roles
-      const isStudent = !!localStorage.getItem("accessToken_student") || userData.actorType === "STUDENT";
-      const isStaffPriveleged = userData.role === "ADMIN" || userData.role === "INSTRUCTOR" || userData.role === "SUPER_ADMIN";
-
-      const isRestricted = !isStaffPriveleged && !isStudent;
-
-      const requiresPayment = course?.type !== "free";
-
-      if (isRestricted && subscribed === "false" && requiresPayment) {
-        setShowPaymentModal(true);
-      }
+    if (!storedUser || !course) return;
+    const userData = typeof storedUser === "string" ? JSON.parse(storedUser) : storedUser;
+    const isStaffPriveleged = userData.role === "ADMIN" || userData.role === "INSTRUCTOR" || userData.role === "SUPER_ADMIN";
+    if (!isStaffPriveleged && !isFree && !enrolled) {
+      setShowPaymentModal(true);
     }
-  }, [subscribed, decodedUser, course?.type]);
+  }, [decodedUser, course, isFree, enrolled]);
 
-  const handlePaymentContinue = () => navigate(`/tuition`);
+  const handleEnroll = async () => {
+    if (!courseId) return;
+    setEnrolling(true);
+    setAccessError("");
+    try {
+      await api.post(`/courses/${courseId}/enroll`);
+      setEnrolled(true);
+      setShowPaymentModal(false);
+      return true;
+    } catch (err: any) {
+      if (err.response?.status === 402) {
+        setShowPaymentModal(true);
+      } else if (err.response?.status === 401) {
+        setIsModalOpen(true);
+      } else {
+        setAccessError(err.response?.data?.message || "Could not enroll in this course");
+      }
+    } finally {
+      setEnrolling(false);
+    }
+    return false;
+  };
+
+  const handlePaymentContinue = () => {
+    if (course?.price > 0) {
+      navigate(`/payment-flow/0/365?mode=course&courseId=${courseId}`);
+      return;
+    }
+    navigate("/tuition");
+  };
 
   const handlePaymentClose = () => {
     setShowPaymentModal(false);
@@ -150,8 +200,21 @@ const CourseLessonsPage = () => {
     }
   }, [activeTab, courseId, dispatch]);
 
-  const handleStartLearning = (lessonId: string) =>
+  const handleStartLearning = (lessonId: string) => {
+    const role = decodedUser?.role;
+    const privileged = role === "ADMIN" || role === "INSTRUCTOR" || role === "SUPER_ADMIN";
+    if (!privileged && !enrolled && !isFree) {
+      setShowPaymentModal(true);
+      return;
+    }
+    if (!privileged && !enrolled && isFree) {
+      handleEnroll().then((ok) => {
+        if (ok) navigate(`/lessons/${lessonId}`);
+      });
+      return;
+    }
     navigate(`/lessons/${lessonId}`);
+  };
 
   const handleTakeTest = (testId: string) =>
     navigate(`/test/${testId}`, { state: { fromCourse: true } });
@@ -187,7 +250,40 @@ const CourseLessonsPage = () => {
         <h1 className="text-3xl font-bold text-slate-900 mb-3 tracking-tight">
           {course?.title}
         </h1>
-        <p className="text-slate-500 mb-8 font-medium leading-relaxed max-w-3xl">{course?.description}</p>
+        <p className="text-slate-500 mb-6 font-medium leading-relaxed max-w-3xl">{course?.description}</p>
+
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center gap-4">
+          <span className={`inline-flex w-fit px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest ${isFree ? "bg-emerald-50 text-emerald-700" : "bg-slate-900 text-white"}`}>
+            {isFree ? "Free" : course?.price > 0 ? `${Number(course.price).toLocaleString()} RWF` : "Paid"}
+          </span>
+          {token && !enrolled && (
+            <button
+              type="button"
+              onClick={handleEnroll}
+              disabled={enrolling}
+              className="px-6 py-2.5 bg-[#1a7ea5] text-white rounded-full text-[11px] font-bold uppercase tracking-widest disabled:opacity-60"
+            >
+              {enrolling ? "Enrolling..." : isFree ? "Enroll free" : "Check access"}
+            </button>
+          )}
+          {accessError && <p className="text-sm text-red-600">{accessError}</p>}
+        </div>
+
+        {progress && (
+          <div className="mb-8 bg-white border border-slate-100 rounded-2xl p-5">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-sm font-bold text-slate-800">Course Progress</p>
+              <p className="text-sm font-black text-[#1a7ea5]">{progress.percent}% Complete</p>
+            </div>
+            <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full bg-[#1a7ea5] rounded-full" style={{ width: `${progress.percent}%` }} />
+            </div>
+            <p className="text-xs text-slate-500 mt-2">
+              {progress.completedLessons} / {progress.totalLessons} Lessons Completed
+              {progress.remainingLessons != null ? ` · ${progress.remainingLessons} remaining` : ""}
+            </p>
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="border-b border-gray-200 mb-6 overflow-x-auto no-scrollbar scroll-smooth">

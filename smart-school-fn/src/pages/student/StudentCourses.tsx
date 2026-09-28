@@ -10,6 +10,10 @@ interface Course {
     description?: string;
     thumbnail?: string;
     progress?: number;
+    completedLessons?: number;
+    totalLessons?: number;
+    remainingLessons?: number;
+    lastAccessed?: string | null;
     category?: { name: string };
     instructor?: { firstName: string, lastName: string };
 }
@@ -136,6 +140,18 @@ export const StudentCourses = () => {
                                 <p className="text-sm text-slate-500 font-medium mt-3 line-clamp-2 leading-relaxed">
                                     {course.description || "Start your learning journey with this course."}
                                 </p>
+                                <div className="mt-4">
+                                    <div className="flex justify-between text-[11px] font-bold text-slate-500 mb-1">
+                                        <span>Progress: {course.progress || 0}%</span>
+                                        <span>{course.completedLessons || 0} / {course.totalLessons || 0} lessons</span>
+                                    </div>
+                                    <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                                        <div className="h-full bg-[#1a7ea5]" style={{ width: `${course.progress || 0}%` }} />
+                                    </div>
+                                    {course.lastAccessed && (
+                                        <p className="text-[11px] text-slate-400 mt-2">Last activity {new Date(course.lastAccessed).toLocaleDateString()}</p>
+                                    )}
+                                </div>
 
                                 <div className="mt-8 pt-6 border-t border-slate-50 flex items-center justify-between">
                                     <div className="flex items-center gap-2">
@@ -147,7 +163,7 @@ export const StudentCourses = () => {
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-1 text-[#1a7ea5] font-black text-[10px] uppercase tracking-widest">
-                                        Proceed <ChevronRight className="w-3 h-3" />
+                                        Continue Learning <ChevronRight className="w-3 h-3" />
                                     </div>
                                 </div>
                             </div>

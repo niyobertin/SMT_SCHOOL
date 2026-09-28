@@ -26,9 +26,15 @@ export const PaymentFlow: React.FC = () => {
     const name = (searchParams.get("name") || "").trim();
     const mode = (searchParams.get("mode") || "").trim().toLowerCase();
     const levelId = searchParams.get("levelId") || "";
+    const cpaSlug = searchParams.get("plan") || "";
+    const courseId = searchParams.get("courseId") || "";
     const isLevelMode = mode === "level" && !!levelId;
+    const isCpaMode = mode === "cpa" && !!cpaSlug;
+    const isCourseMode = mode === "course" && !!courseId;
     const [levelInfo, setLevelInfo] = useState<any | null>(null);
     const [levelLoading, setLevelLoading] = useState<boolean>(false);
+    const [pricedItem, setPricedItem] = useState<{ name: string; price: number } | null>(null);
+    const [priceError, setPriceError] = useState("");
     const [availableCourses, setAvailableCourses] = useState<any[]>([]);
     const dispatch = useDispatch<AppDispatch>();
     const navigate = useNavigate();
@@ -69,10 +75,30 @@ export const PaymentFlow: React.FC = () => {
     }, [courses, type, name]);
 
     useEffect(() => {
-        if (!isLevelMode) {
-            dispatch(fetchCourses({ page: 1, q: '', limit: 1000, categoryId: null }));
+        if (!isLevelMode && !isCpaMode && !isCourseMode) {
+            dispatch(fetchCourses({ page: 1, q: '', limit: 1000, categoryId: null, published: true }));
         }
-    }, [dispatch, isLevelMode]);
+    }, [dispatch, isLevelMode, isCpaMode, isCourseMode]);
+
+    useEffect(() => {
+        if (!isCpaMode && !isCourseMode) return;
+        setPriceError("");
+        const request = isCpaMode
+            ? api.get(`/cpa-plans/${cpaSlug}`)
+            : api.get(`/courses/${courseId}`);
+        request
+            .then((res) => {
+                const data = res.data.data;
+                setPricedItem({
+                    name: data.name || data.title,
+                    price: Number(data.price) || 0,
+                });
+            })
+            .catch(() => {
+                setPricedItem(null);
+                setPriceError(isCpaMode ? "CPA plan not found" : "Course not found");
+            });
+    }, [isCpaMode, isCourseMode, cpaSlug, courseId]);
 
     useEffect(() => {
         if (isLevelMode) {
@@ -117,7 +143,24 @@ export const PaymentFlow: React.FC = () => {
         setShowModal(true);
         setModalType('loading');
 
-        const paymentData = isLevelMode
+        const serverPrice = pricedItem?.price;
+        const paymentData = isCpaMode
+            ? {
+                cpaPlanSlug: cpaSlug,
+                phoneNumber,
+                channel: paymentMethod,
+                subscriptionPeriod: parseInt(period || "365"),
+            }
+            : isCourseMode
+            ? {
+                purchaseType: "course",
+                phoneNumber,
+                channel: paymentMethod,
+                subscriptionPeriod: parseInt(period || "365"),
+                subscribedCourseIds: [courseId],
+                amount: serverPrice,
+            }
+            : isLevelMode
             ? {
                 amount: parseInt(amount!),
                 phoneNumber,
@@ -145,7 +188,7 @@ export const PaymentFlow: React.FC = () => {
     const closeModal = (): void => {
         setShowModal(false);
         if (modalType === 'success') {
-            navigate(isLevelMode && levelInfo ? `/courses/${levelInfo.courseId}/lessons` : '/courses');
+            navigate(isLevelMode && levelInfo ? `/courses/${levelInfo.courseId}/lessons` : isCourseMode ? `/courses/${courseId}/lessons` : '/courses');
             setStep(1);
             setPaymentMethod('');
             setPhoneNumber('07');
@@ -161,11 +204,15 @@ export const PaymentFlow: React.FC = () => {
         setPhoneNumber(event.target.value);
     };
 
-    const totalAmount = amount;
+    const totalAmount = (isCpaMode || isCourseMode) ? String(pricedItem?.price ?? "") : amount;
     const isFormValid: boolean =
         paymentMethod !== '' &&
         phoneNumber.length >= 10 &&
-        (isLevelMode ? !!levelInfo : selectedCourses.length > 0);
+        (isCpaMode || isCourseMode
+            ? !!pricedItem && pricedItem.price > 0
+            : isLevelMode
+            ? !!levelInfo
+            : selectedCourses.length > 0);
     const { years, months, weeks, days } = breakdownDays(Number(period));
 
     // Main Payment Form
@@ -176,7 +223,7 @@ export const PaymentFlow: React.FC = () => {
                 <div className="text-center mb-8">
                     <h2 className="text-3xl font-bold text-gray-800 mb-4">Complete Your Subscription</h2>
                     <div className="bg-blue-50 p-4 rounded-lg inline-block">
-                        <p className="text-xl font-semibold text-blue-800">{amount?.toLocaleString()} RWF</p>
+                        <p className="text-xl font-semibold text-blue-800">{totalAmount ? Number(totalAmount).toLocaleString() : "—"} RWF</p>
                         <p className="text-sm text-blue-600 flex items-center justify-center mt-1">
                             <Clock className="w-4 h-4 mr-1" />
                             {years} years, {months} months, {weeks} weeks, {days} days subscription
@@ -275,6 +322,25 @@ export const PaymentFlow: React.FC = () => {
                                     </div>
                                 ) : (
                                     <p className="text-red-600 text-sm">Level not found.</p>
+                                )}
+                            </>
+                        ) : (isCpaMode || isCourseMode) ? (
+                            <>
+                                <h3 className="text-xl font-semibold text-gray-800 mb-4">
+                                    {isCpaMode ? "CPA Specialized Plan" : "Course"}
+                                </h3>
+                                {priceError ? (
+                                    <p className="text-red-600 text-sm">{priceError}</p>
+                                ) : pricedItem ? (
+                                    <div className="border-2 border-[#1a7ea5] bg-slate-50 rounded-lg p-4">
+                                        <h4 className="font-semibold text-gray-800">{pricedItem.name}</h4>
+                                        <p className="text-2xl font-black text-[#1a7ea5] mt-2">{pricedItem.price.toLocaleString()} RWF</p>
+                                        <p className="text-xs text-slate-500 mt-2">The amount is set by the server and cannot be changed here.</p>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center justify-center h-40">
+                                        <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
+                                    </div>
                                 )}
                             </>
                         ) : (

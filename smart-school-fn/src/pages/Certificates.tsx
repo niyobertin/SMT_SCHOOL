@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Award, Download, ExternalLink, Search, Shield, Calendar, CheckCircle, AlertCircle, QrCode, User, Percent, Hash } from "lucide-react";
 import api from "../redux/api/api";
@@ -20,6 +21,7 @@ interface Certificate {
 }
 
 export const CertificatesPage: React.FC = () => {
+  const { certificateNumber: certificateFromUrl } = useParams();
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,8 +31,19 @@ export const CertificatesPage: React.FC = () => {
   const [selectedCert, setSelectedCert] = useState<Certificate | null>(null);
 
   useEffect(() => {
+    if (certificateFromUrl) {
+      setVerifyNumber(certificateFromUrl);
+      setLoading(false);
+      return;
+    }
     fetchCertificates();
-  }, []);
+  }, [certificateFromUrl]);
+
+  useEffect(() => {
+    if (certificateFromUrl) {
+      handleVerify(certificateFromUrl);
+    }
+  }, [certificateFromUrl]);
 
   const fetchCertificates = async () => {
     try {
@@ -39,18 +52,23 @@ export const CertificatesPage: React.FC = () => {
         setCertificates(response.data.data || []);
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to load certificates");
+      if (err.response?.status === 401) {
+        setCertificates([]);
+      } else {
+        setError(err.response?.data?.message || "Failed to load certificates");
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const handleVerify = async () => {
-    if (!verifyNumber.trim()) return;
+  const handleVerify = async (value?: string) => {
+    const lookup = (value || verifyNumber).trim();
+    if (!lookup) return;
     setVerifying(true);
     setVerifyResult(null);
     try {
-      const response = await api.get(`/certificates/verify/${verifyNumber.trim()}`);
+      const response = await api.get(`/certificates/verify/${encodeURIComponent(lookup)}`);
       setVerifyResult(response.data);
     } catch (err: any) {
       setVerifyResult({
@@ -95,7 +113,7 @@ export const CertificatesPage: React.FC = () => {
               className="flex-1 px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:ring-4 focus:ring-[#1a7ea5]/10 focus:border-[#1a7ea5] transition-all"
             />
             <button
-              onClick={handleVerify}
+              onClick={() => handleVerify()}
               disabled={verifying || !verifyNumber.trim()}
               className="px-6 py-3 bg-[#1a7ea5] text-white rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-[#156d8f] transition-all disabled:opacity-50 flex items-center gap-2 justify-center"
             >
@@ -112,12 +130,12 @@ export const CertificatesPage: React.FC = () => {
                   <AlertCircle className="w-5 h-5 text-rose-500" />
                 )}
                 <span className={`font-bold text-sm ${verifyResult.valid ? 'text-emerald-700' : 'text-rose-700'}`}>
-                  {verifyResult.valid ? 'Certificate is valid' : verifyResult.message || 'Certificate not found or invalid'}
+                  {verifyResult.valid ? "Certificate Verified" : verifyResult.message || "Certificate Not Found"}
                 </span>
               </div>
               {verifyResult.valid && verifyResult.data && (
                 <div className="mt-3 text-sm text-slate-600 space-y-1">
-                  <p><span className="font-medium">Issued to:</span> {verifyResult.data.fullName}</p>
+                  <p><span className="font-medium">Student:</span> {verifyResult.data.fullName}</p>
                   <p><span className="font-medium">Certification:</span> {verifyResult.data.certificationName || verifyResult.data.certificationId}</p>
                   {(verifyResult.data.courseName || verifyResult.data.levelName) && (
                     <p>

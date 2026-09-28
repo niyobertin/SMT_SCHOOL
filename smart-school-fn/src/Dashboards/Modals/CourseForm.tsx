@@ -22,9 +22,11 @@ export const CourseForm = ({ course, onClose, onSuccess }: CourseFormProps) => {
     language: course?.language || 'English',
     level: course?.level || 'BEGINNER',
     status: course?.status || 'DRAFT',
-    type: course?.type || 'Free',
+    type: String(course?.type || 'free').toLowerCase() === 'paid' ? 'paid' : 'free',
+    price: course?.price || 0,
     categoryId: course?.categoryId || '',
-    isPublished: course?.isPublished || false,
+    isPublished: course?.isPublished || course?.status === 'PUBLISHED' || false,
+    isCertificationCourse: course?.isCertificationCourse || false,
     isFeatured: course?.isFeatured || false,
     hasLevels: course?.hasLevels || false,
     enforceSequentialLevels: course?.enforceSequentialLevels ?? true,
@@ -56,7 +58,9 @@ export const CourseForm = ({ course, onClose, onSuccess }: CourseFormProps) => {
     const checked = (e.target as HTMLInputElement).checked;
     setCourseData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value,
+      [name]: type === 'checkbox' ? checked : name === 'price' ? Number(value) : value,
+      ...(name === 'status' ? { isPublished: value === 'PUBLISHED' } : {}),
+      ...(name === 'type' && value === 'free' ? { price: 0 } : {}),
     }));
   };
 
@@ -268,11 +272,25 @@ export const CourseForm = ({ course, onClose, onSuccess }: CourseFormProps) => {
                     onChange={handleChange}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-bold text-slate-700 outline-none focus:ring-4 focus:ring-[#1a7ea5]/5 transition-all"
                   >
-                    <option>Free</option>
-                    <option>Paid</option>
+                    <option value="free">Free</option>
+                    <option value="paid">Paid</option>
                   </select>
                 </div>
               </div>
+
+              {courseData.type === 'paid' && (
+                <div>
+                  <label className="block mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Price (RWF)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    name="price"
+                    value={courseData.price}
+                    onChange={handleChange}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-bold text-slate-700 outline-none focus:ring-4 focus:ring-[#1a7ea5]/5 transition-all"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Category</label>
@@ -309,6 +327,22 @@ export const CourseForm = ({ course, onClose, onSuccess }: CourseFormProps) => {
                   </button>
                 </div>
                 {errors.categoryId && <p className="text-red-500 text-[10px] mt-1 ml-1">{errors.categoryId}</p>}
+              </div>
+
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <label className="flex items-center justify-between gap-4 text-sm font-bold text-slate-700 cursor-pointer">
+                  <span>Certification Course</span>
+                  <input
+                    type="checkbox"
+                    name="isCertificationCourse"
+                    checked={courseData.isCertificationCourse}
+                    onChange={handleChange}
+                    className="h-5 w-5 accent-[#1a7ea5]"
+                  />
+                </label>
+                <p className="text-[11px] text-slate-400 mt-2">
+                  Published certification courses appear in the Certification Portal. A certificate is issued after the student passes the exam.
+                </p>
               </div>
 
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">

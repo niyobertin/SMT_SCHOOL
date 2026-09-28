@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { LogOut, User } from "lucide-react";
+import { LogOut, Menu, User } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../redux/api/api";
 
 interface HeaderProps {
   activeSection: string;
+  onOpenMenu?: () => void;
 }
 
 interface UserProfile {
@@ -14,7 +15,7 @@ interface UserProfile {
   role: string;
 }
 
-export const Header: React.FC<HeaderProps> = ({ activeSection }) => {
+export const Header: React.FC<HeaderProps> = ({ activeSection, onOpenMenu }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loadingUser, setLoadingUser] = useState(true);
   const navigate = useNavigate();
@@ -50,7 +51,10 @@ export const Header: React.FC<HeaderProps> = ({ activeSection }) => {
   return (
     <header className="bg-white/80 backdrop-blur-md border-b border-gray-100 px-8 py-4 sticky top-0 z-30">
       <div className="flex items-center justify-between max-w-7xl mx-auto">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <button type="button" className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" onClick={onOpenMenu} aria-label="Open menu">
+            <Menu size={20} />
+          </button>
           <div className="h-8 w-1 bg-[#1a7ea5] rounded-full hidden md:block" />
           <h1 className="text-sm font-black text-slate-400 uppercase tracking-[0.2em]">
             System / <span className="text-slate-900">{activeSection.replace("-", " ")}</span>

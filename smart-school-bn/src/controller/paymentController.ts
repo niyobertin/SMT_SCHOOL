@@ -6,6 +6,7 @@ import axios from "axios";
 import { getAccessToken } from "../services/paypackAuth";
 // import { pollPendingPaymentsJob } from "../utils/jobs";
 import { logActivity } from "../helper/activitylogs";
+import { isFreeCourse } from "../helper/courseAccess";
 import { getIO } from '../utils/socketServer';
 import { PaymentStatus } from '@prisma/client';
 import crypto from 'crypto';
@@ -46,8 +47,9 @@ async function findPaymentWithRetry(ref: string, retries = 3, delay = 2000) {
                 paypackRef: ref
             },
             include: {
-                courses: true, // This brings PaymentCourse relation
-                levels: true, // This brings PaymentLevel relation
+                courses: true,
+                levels: true,
+                cpaPlan: true,
                 user: true
             },
         });
@@ -140,6 +142,12 @@ async function handleProcessedTransaction(payload: PaypackWebhookPayload) {
 
             await Promise.all(enrollmentPromises);
             logWebhook("Enrollments activated");
+            if (payment.userId) {
+                logActivity(payment.userId, "PAYMENT_COMPLETED", `Payment ${payment.id} completed`, "");
+                if (payment.cpaPlanId) {
+                    logActivity(payment.userId, "CPA_PLAN_PAID", `CPA plan payment completed`, "");
+                }
+            }
 
             // Activate level enrollments for all levels in this payment (parallel
             // to the course-bundle loop above; a given payment only ever
@@ -265,12 +273,33 @@ export const handlePaypackWebhook = async (req: Request, res: Response) => {
 };
 export const cashin = async (req: Request, res: Response, next: NextFunction) => {
     const userId = req.user?.id;
-    const { amount, phoneNumber, channel, subscribedCourseIds, subscribedLevelIds, subscriptionPeriod, isActive } = req.body;
+    const { amount, phoneNumber, channel, subscribedCourseIds, subscribedLevelIds, subscriptionPeriod, isActive, cpaPlanSlug, cpaPlanId, purchaseType } = req.body;
     try {
         const hasCourses = Array.isArray(subscribedCourseIds) && subscribedCourseIds.length > 0;
         const hasLevels = Array.isArray(subscribedLevelIds) && subscribedLevelIds.length > 0;
+        const cpaPlan = (cpaPlanSlug || cpaPlanId)
+            ? await prisma.cpaPlan.findFirst({
+                where: {
+                    isActive: true,
+                    OR: [
+                        ...(cpaPlanId ? [{ id: cpaPlanId }] : []),
+                        ...(cpaPlanSlug ? [{ slug: String(cpaPlanSlug) }] : []),
+                    ],
+                },
+            })
+            : null;
 
-        if (hasCourses === hasLevels) {
+        if ((cpaPlanSlug || cpaPlanId) && !cpaPlan) {
+            res.status(404).json({ status: "error", message: "CPA plan not found" });
+            return;
+        }
+
+        let chargedAmount = Number(amount);
+
+        if (cpaPlan) {
+            chargedAmount = cpaPlan.price;
+            logActivity(userId, "CPA_PLAN_SELECTED", `Selected ${cpaPlan.name}`, req.ip || "");
+        } else if (hasCourses === hasLevels) {
             res.status(400).json({
                 status: "error",
                 message: "Provide exactly one of subscribedCourseIds or subscribedLevelIds",
@@ -285,46 +314,80 @@ export const cashin = async (req: Request, res: Response, next: NextFunction) =>
                 return;
             }
             const expectedAmount = levels.reduce((sum, l) => sum + l.price, 0);
-            if (Number(amount) !== expectedAmount) {
-                res.status(400).json({
-                    status: "error",
-                    message: `Amount does not match the total price of the selected level(s) (expected ${expectedAmount})`,
-                });
+            chargedAmount = expectedAmount;
+        }
+
+        if (!cpaPlan && hasCourses && purchaseType === "course") {
+            const selectedCourses = await prisma.course.findMany({ where: { id: { in: subscribedCourseIds } } });
+            if (selectedCourses.length !== subscribedCourseIds.length) {
+                res.status(404).json({ status: "error", message: "One or more courses not found" });
+                return;
+            }
+            if (selectedCourses.some((course) => isFreeCourse(course))) {
+                res.status(400).json({ status: "error", message: "Free courses do not require payment" });
+                return;
+            }
+            const expectedAmount = selectedCourses.reduce((sum, course) => sum + course.price, 0);
+            if (expectedAmount <= 0) {
+                res.status(400).json({ status: "error", message: "This course has no price configured" });
+                return;
+            }
+            chargedAmount = expectedAmount;
+        }
+
+        if (!cpaPlan && !hasLevels && hasCourses && purchaseType !== "course") {
+            const selectedCourses = await prisma.course.findMany({
+                where: { id: { in: subscribedCourseIds } },
+                select: { type: true, price: true },
+            });
+            if (selectedCourses.length > 0 && selectedCourses.every((course) => isFreeCourse(course))) {
+                res.status(400).json({ status: "error", message: "Free courses do not require payment" });
                 return;
             }
         }
 
-        // 1. Create the payment
-        const payment = await prisma.payment.create({
-            data: {
-                id: uuidv4(),
-                amount,
-                channel,
-                userId,
-                status: "PENDING",
-                ...(hasLevels
-                    ? {
-                        levels: {
-                            create: subscribedLevelIds.map((levelId: string) => ({ levelId })),
-                        },
-                    }
-                    : {
-                        courses: {
-                            create: subscribedCourseIds.map((courseId: string) => ({ courseId })),
-                        },
-                    }),
-                subscriptionPeriod,
-                isActive,
-            },
-            include: { courses: true, levels: true },
-        });
+        if (!Number.isFinite(chargedAmount) || chargedAmount <= 0) {
+            res.status(400).json({ status: "error", message: "Invalid payment amount" });
+            return;
+        }
+
+        const paymentId = uuidv4();
+        const paymentBase = {
+            id: paymentId,
+            amount: chargedAmount,
+            channel,
+            userId: userId as string,
+            status: "PENDING" as const,
+            subscriptionPeriod,
+            isActive,
+        };
+        const payment = cpaPlan
+            ? await prisma.payment.create({
+                data: { ...paymentBase, cpaPlanId: cpaPlan.id },
+                include: { courses: true, levels: true },
+            })
+            : hasLevels
+            ? await prisma.payment.create({
+                data: {
+                    ...paymentBase,
+                    levels: { create: subscribedLevelIds.map((levelId: string) => ({ levelId })) },
+                },
+                include: { courses: true, levels: true },
+            })
+            : await prisma.payment.create({
+                data: {
+                    ...paymentBase,
+                    courses: { create: subscribedCourseIds.map((courseId: string) => ({ courseId })) },
+                },
+                include: { courses: true, levels: true },
+            });
         const { access } = await getAccessToken();
         const webhookMode = process.env.PAYPACK_WEBHOOK_MODE || "development";
         console.log("Initiating Cashin with Webhook Mode:", webhookMode);
 
         const { data } = await axios.post(
             `${process.env.PAYPACK_BASE_URL}/transactions/cashin`,
-            { amount, number: phoneNumber },
+            { amount: chargedAmount, number: phoneNumber },
             {
                 headers: {
                     Authorization: `Bearer ${access}`,
@@ -341,7 +404,7 @@ export const cashin = async (req: Request, res: Response, next: NextFunction) =>
                 status: "PENDING",
             },
         });
-        logActivity(userId, "PAYMENT", "Payment initialized", req.ip || "");
+        logActivity(userId, "PAYMENT_INITIATED", `Payment initialized for ${chargedAmount} RWF`, req.ip || "");
         logger.info("Payment created", payment);
         // pollPendingPaymentsJob(); // Removing polling as per requirement
         // 4. Return response
