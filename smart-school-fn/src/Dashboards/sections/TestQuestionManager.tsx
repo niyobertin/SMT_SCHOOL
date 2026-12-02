@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Plus, Trash2, Edit, Save, X, BookOpen, Award, Image as ImageIcon, Upload, Clock, Trash, Loader2, Eye, ArrowLeft, FileQuestion, ChevronRight, Search, Layout, Settings, FileText, CheckCircle2 } from 'lucide-react';
+import RichText, { stripHtml } from '../../components/RichText';
 import { fetchCourses } from "../../redux/features/courses/courseSlice";
 import { fetchTestsByCourseId } from "../../redux/features/test/testSlice";
 import { useDispatch, useSelector } from 'react-redux';
@@ -815,10 +816,9 @@ const TestQuestionManager = () => {
                             </div>
                           </div>
 
-                          <div
-                            className="text-lg font-bold text-slate-900 leading-snug mb-4 [&_p]:mb-1"
-                            dangerouslySetInnerHTML={{ __html: question.question }}
-                          />
+                          <div className="text-lg font-bold text-slate-900 leading-snug mb-4 [&_p]:mb-1">
+                            <RichText html={question.question} />
+                        </div>
 
                           {question.type === 'ESSAY' && (
                             <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-xl mb-4 max-w-fit">
@@ -843,7 +843,7 @@ const TestQuestionManager = () => {
                                   }`}
                               >
                                 <div className={`w-2 h-2 rounded-full ${option.isCorrect ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                                {option.option}
+                                <RichText tag="span" html={option.option} className="[&_p]:inline [&_p]:m-0" />
                               </div>
                             ))}
                           </div>
@@ -1423,7 +1423,7 @@ const TestQuestionManager = () => {
           }
         }}
         title="Delete Question"
-        message={`Are you sure you want to delete "${questionToDelete?.question}"? This action cannot be undone.`}
+        message={`Are you sure you want to delete "${stripHtml(questionToDelete?.question)}"? This action cannot be undone.`}
         loading={deletingQuestionLoading}
       />
 

@@ -3,6 +3,7 @@ import { Calendar, Globe, ExternalLink, MapPin, Clock, AlertCircle, ArrowLeft, B
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../redux/api/api';
 import { motion } from "framer-motion";
+import RichText from '../components/RichText';
 
 interface JobDetailsData {
     id: string;
@@ -177,8 +178,8 @@ export const JobDetails = () => {
                         </h2>
 
                         <div className="prose prose-slate max-w-none text-slate-600 font-medium leading-relaxed">
-                            <div dangerouslySetInnerHTML={{ __html: job?.description || '' }} className="job-desc-content" />
-                        </div>
+                                <RichText html={job?.description || ''} />
+                            </div>
 
                         {job?.attachments && (
                             <div className="mt-12 p-6 bg-slate-50 rounded-2xl border border-slate-100">

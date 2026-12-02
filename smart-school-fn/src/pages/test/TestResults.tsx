@@ -1,3 +1,4 @@
+import RichText from '../../components/RichText';
 import React, { useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -168,8 +169,9 @@ export function TestResults() {
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="flex-1">
-                      <h3 className="font-medium text-gray-900">
-                        Question {index + 1}: {question.question}
+                      <h3 className="flex gap-1 font-medium text-gray-900">
+                        <span className="shrink-0">Question {index + 1}:</span>
+                        <RichText html={question.question} className="flex-1 min-w-0 [&_p]:m-0" />
                       </h3>
 
                       <div className="mt-2">
@@ -185,7 +187,7 @@ export function TestResults() {
                         {!question.isCorrect && (
                           <div className="flex items-center text-sm text-green-700 mt-1">
                             <CheckCircle className="w-4 h-4 mr-1 flex-shrink-0" />
-                            <span>Correct answer: {question.correctAnswers[0]?.option}</span>
+                            <span>Correct answer: <RichText tag="span" html={question.correctAnswers[0]?.option} className="[&_p]:inline [&_p]:m-0" /></span>
                           </div>
                         )}
                       </div>

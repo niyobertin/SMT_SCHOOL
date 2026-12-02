@@ -6,6 +6,7 @@ import {
   setCurrentContent,
   clearLessonContent,
 } from '../../redux/features/lessons/lessonContentSlice';
+import RichText from '../../components/RichText';
 import {
   ArrowLeft,
   FileText,
@@ -210,7 +211,9 @@ const LessonContentPage = () => {
             onDragOver={(e) => e.preventDefault()}
             onPointerCancel={(e) => e.preventDefault()}
           >
-            <div dangerouslySetInnerHTML={{ __html: currentContent.textBody }} />
+<div className="prose prose-slate max-w-none text-slate-600 font-medium leading-relaxed">
+                                <RichText html={currentContent.textBody} />
+                            </div>
           </div>
         )}
       </div>

@@ -75,7 +75,6 @@ const sanitizeHTML = (html: string): string => {
         ],
         // Unsafe tags/attributes will be stripped but safe ones preserved
         RETURN_DOM: false,
-        RETURN_TRUSTED: false,
     });
 };
 
@@ -108,40 +107,16 @@ const RichText = ({ content, html, className, tag = 'div' }: RichTextProps) => {
         }
     }, [content, html]);
 
-    // Map HTML tags to appropriate React elements for better rendering
-    const tagMap: Record<string, React.ComponentType> = {
-        'h1': 'h1',
-        'h2': 'h2',
-        'h3': 'h3',
-        'h4': 'h4',
-        'h5': 'h5',
-        'h6': 'h6',
-        'p': 'p',
-        'div': 'div',
-        'span': 'span',
-        'strong': 'strong',
-        'b': 'strong',
-        'em': 'i',
-        'i': 'i',
-        'u': 'u',
-        's': 'strike',
-        'strike': 'strike',
-        'ol': 'ol',
-        'ul': 'ul',
-        'li': 'li',
-        'a': 'a',
-        'table': 'table',
-        'thead': 'thead',
-        'tbody': 'tbody',
-        'tr': 'tr',
-        'th': 'th',
-        'td': 'td',
-    };
+    const Tag = tag;
+    return <Tag className={className} dangerouslySetInnerHTML={{ __html: renderedHtml }} />;
+};
 
-    return (
-        <tag className={className} dangerouslySetInnerHTML={{ __html: renderedHtml }} />
-    );
+/** Converts HTML to plain text (for confirm dialogs, titles, etc.). */
+const stripHtml = (html?: string): string => {
+    if (!html) return '';
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
 };
 
 export default RichText;
-export { sanitizeHTML };
+export { sanitizeHTML, stripHtml };

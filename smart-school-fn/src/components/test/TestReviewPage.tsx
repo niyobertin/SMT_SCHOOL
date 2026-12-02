@@ -1,3 +1,4 @@
+import RichText from '../RichText';
 import { ArrowLeft, Send } from 'lucide-react';
 
 interface ReviewPageProps {
@@ -103,7 +104,7 @@ export function TestReviewPage({
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="text-gray-700 mb-3">{q.question}</p>
+                                        <RichText html={q.question} className="text-gray-700 mb-3" />
                                         {q.image && (
                                             <img
                                                 src={q.image}

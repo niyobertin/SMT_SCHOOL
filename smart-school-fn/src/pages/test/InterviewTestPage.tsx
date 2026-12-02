@@ -1,3 +1,4 @@
+import RichText from '../../components/RichText';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -357,8 +358,9 @@ export function InterviewTestPage() {
                                 <div className="mb-3">
                                     <div className="flex items-center gap-2 mb-2">
                                         <FileText className="text-purple-600" size={20} />
-                                        <h2 className="text-lg font-semibold text-gray-900">
-                                            {currentQuestionIndex + 1}. {currentQuestion.question}
+                                        <h2 className="flex gap-2 text-lg font-semibold text-gray-900">
+                                            <span className="shrink-0">{currentQuestionIndex + 1}.</span>
+                                            <RichText html={currentQuestion.question} className="flex-1 min-w-0 [&_p]:m-0" />
                                         </h2>
                                     </div>
                                 </div>

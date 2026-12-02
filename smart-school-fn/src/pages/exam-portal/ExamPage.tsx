@@ -24,14 +24,8 @@ import {
     FileText
 } from 'lucide-react';
 import ExamTimer from './ExamTimer';
+import RichText from '../../components/RichText';
 
-
-const deduplicateHTML = (html: string): string => {
-  if (!html) return '';
-  const cleaned = html.replace(/(<[^>]+>)\1{2,}/gi, '$1');
-  const textDeduped = cleaned.replace(/(.{50,}?)\1{1,}/g, '$1');
-  return textDeduped;
-};
 
 const ExamPage = () => {
     const dispatch = useAppDispatch();
@@ -321,10 +315,7 @@ const ExamPage = () => {
                                         {currentQuestionIndex + 1}
                                     </span>
                                     <div className="flex-1">
-                                        <div
-                                            className="text-xl font-semibold text-gray-900 leading-relaxed [&_p]:mb-2 [&_strong]:font-bold [&_em]:italic"
-                                            dangerouslySetInnerHTML={{ __html: deduplicateHTML(currentQuestion.question) }}
-                                        />
+                                        <RichText html={currentQuestion.question} className="text-xl font-semibold text-gray-900 leading-relaxed [&_p]:mb-2 [&_strong]:font-bold [&_em]:italic" />
                                         <p className="text-sm text-gray-500 mt-2">
                                             {currentQuestion.points} {currentQuestion.points === 1 ? 'point' : 'points'}
                                         </p>
@@ -363,7 +354,7 @@ const ExamPage = () => {
                                                     )}
                                                 </div>
                                                 <span className="text-gray-800 text-lg font-medium leading-relaxed">
-                                                    {option.option}
+                                                    <RichText tag="span" html={option.option} className="[&_p]:inline [&_p]:m-0" />
                                                 </span>
                                             </div>
                                         </motion.button>

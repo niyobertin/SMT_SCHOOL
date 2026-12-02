@@ -1,3 +1,4 @@
+import RichText from '../RichText';
 import { useState, useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { submitAnswer } from "../../redux/features/test/testSlice";
@@ -175,8 +176,9 @@ export function OpenEndedTestQuestion({
                         <div className="mb-3">
                             <div className="flex items-center gap-2 mb-2">
                                 <FileText className="text-blue-600" size={20} />
-                                <h2 className="text-lg font-semibold text-gray-900">
-                                    {currentQuestion}. {question.question}
+                                <h2 className="flex gap-2 text-lg font-semibold text-gray-900">
+                                    <span className="shrink-0">{currentQuestion}.</span>
+                                    <RichText html={question.question} className="flex-1 min-w-0 [&_p]:m-0" />
                                 </h2>
                             </div>
                         </div>

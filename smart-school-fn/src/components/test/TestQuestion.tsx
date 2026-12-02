@@ -1,3 +1,4 @@
+import RichText from '../RichText';
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 
@@ -109,8 +110,9 @@ export function TestQuestion({
           <div className="flex-1 bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8">
             {/* Question Header */}
             <div className="mb-6">
-              <h2 className="text-xl sm:text-2xl font-semibold text-gray-900 mb-3 leading-relaxed">
-                {currentQuestion}. {question.question}
+              <h2 className="flex gap-2 text-xl sm:text-2xl font-semibold text-gray-900 mb-3 leading-relaxed">
+                <span className="shrink-0">{currentQuestion}.</span>
+                <RichText html={question.question} className="flex-1 min-w-0 [&_p]:m-0" />
               </h2>
             </div>
 
@@ -161,7 +163,7 @@ export function TestQuestion({
                               {letter}
                             </span>
                             <span className={`text-base sm:text-lg font-bold leading-relaxed ${isSelected ? 'text-blue-900' : 'text-gray-700'}`}>
-                              {option.option?.option?.option ?? option.text ?? "No label"}
+                              <RichText tag="span" html={option.option?.option?.option ?? option.text ?? "No label"} className="[&_p]:inline [&_p]:m-0" />
                             </span>
                           </div>
                         </div>

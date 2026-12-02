@@ -1,3 +1,4 @@
+import RichText from '../../components/RichText';
 import React, { useEffect, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '../../redux/hooks';
 import {
@@ -271,7 +272,7 @@ const Marking = () => {
                                     <div className="bg-gray-50 rounded-lg p-4 mb-4">
                                         <div className="flex items-start gap-2 mb-2">
                                             <HelpCircle className="w-4 h-4 text-indigo-500 mt-0.5 flex-shrink-0" />
-                                            <p className="text-sm font-medium text-gray-900">{response.examQuestion?.question}</p>
+                                            <RichText html={response.examQuestion?.question} className="text-sm font-medium text-gray-900" />
                                         </div>
                                         <div className="pl-6">
                                             <p className="text-sm text-gray-600 whitespace-pre-wrap">{response.answerText}</p>

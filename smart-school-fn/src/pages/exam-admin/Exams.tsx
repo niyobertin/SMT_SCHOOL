@@ -1,4 +1,5 @@
 
+import RichText from '../../components/RichText';
 import { useState, useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../../redux/hooks';
 import {
@@ -878,7 +879,7 @@ const Exams = () => {
                                                                 </button>
                                                             </div>
                                                         </div>
-                                                        <p className="text-gray-900 font-medium mb-3">{q.question}</p>
+                                                        <RichText html={q.question} className="text-gray-900 font-medium mb-3" />
                                                         {q.image && (
                                                             <div className="mb-3">
                                                                 <img src={q.image} alt="Question" className="max-w-full h-auto max-h-48 rounded-lg border border-gray-200 object-contain" />
@@ -892,7 +893,7 @@ const Exams = () => {
                                                                         className={`text-xs p-2 rounded flex items-center gap-2 ${opt.isCorrect ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-white border border-gray-100 text-gray-500'}`}
                                                                     >
                                                                         {opt.isCorrect ? <CheckSquare className="w-3.5 h-3.5" /> : <div className="w-3.5 h-3.5" />}
-                                                                        {opt.option}
+                                                                        <RichText tag="span" html={opt.option} className="[&_p]:inline [&_p]:m-0" />
                                                                     </div>
                                                                 ))}
                                                             </div>

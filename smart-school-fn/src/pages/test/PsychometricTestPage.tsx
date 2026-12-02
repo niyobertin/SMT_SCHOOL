@@ -1,3 +1,4 @@
+import RichText from '../../components/RichText';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -248,7 +249,7 @@ export function PsychometricTestPage() {
                     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-8">
                         <div className="mb-6">
                             <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                                {currentQuestion.question}
+                                <RichText html={currentQuestion.question} className="[&_p]:m-0" />
                             </h2>
                         </div>
 
@@ -297,7 +298,7 @@ export function PsychometricTestPage() {
                                                     {letter}
                                                 </span>
                                                 <span className="text-sm text-gray-800">
-                                                    {option.option?.option?.option ?? option.text ?? option.option ?? "No label"}
+                                                    <RichText tag="span" html={option.option?.option?.option ?? option.text ?? option.option ?? "No label"} className="[&_p]:inline [&_p]:m-0" />
                                                 </span>
                                             </label>
                                         </div>

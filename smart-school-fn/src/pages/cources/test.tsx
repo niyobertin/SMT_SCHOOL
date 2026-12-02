@@ -1,3 +1,4 @@
+import RichText from '../../components/RichText';
 import { useState, useEffect } from "react"
 import { BookOpen, Clock, ArrowLeft, ArrowRight, CheckCircle, XCircle, RotateCcw } from "lucide-react"
 
@@ -144,7 +145,7 @@ export default function Quiz() {
                     {isCorrect ? "Correct" : "Incorrect"}
                   </span>
                 </div>
-                <p className="mb-4">{q.question}</p>
+                <RichText html={q.question} className="mb-4" />
                 <div className="space-y-2 mb-4">
                   {q.options.map((opt, idx) => {
                     const isUser = userAnswer === idx
